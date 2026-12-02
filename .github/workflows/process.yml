@@ -1,0 +1,48 @@
+# Checks the workflow, not the code: every PR names an approved, reviewed
+# task file (or is labeled `no-task`), and every commit follows Conventional
+# Commits. Scripts: .github/scripts/. Settings: .claude/hooks/config.sh.
+name: Process
+
+on:
+  pull_request:
+    types: [opened, edited, reopened, synchronize, labeled, unlabeled]
+
+permissions:
+  contents: read
+
+jobs:
+  process:
+    name: Task file and commit messages
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Skip in the uninitialized template
+        id: template
+        run: |
+          if [ -f scripts/init.sh ]; then
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+            echo "::notice::scripts/init.sh is present (template repo): process checks skipped."
+          fi
+
+      # PR text reaches the script through env, never interpolated into the
+      # shell, so a crafted PR body can't inject commands.
+      - name: Task file is approved and reviewed
+        if: steps.template.outputs.skip != 'true'
+        env:
+          PR_BODY: ${{ github.event.pull_request.body }}
+          PR_LABELS: ${{ toJSON(github.event.pull_request.labels.*.name) }}
+          PR_AUTHOR: ${{ github.event.pull_request.user.login }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: python3 .github/scripts/check_pr_task.py
+
+      - name: Commit messages follow Conventional Commits
+        if: steps.template.outputs.skip != 'true'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: python3 .github/scripts/check_commits.py --range "$BASE_SHA..$HEAD_SHA"

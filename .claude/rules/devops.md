@@ -19,12 +19,19 @@
 
 ## Commits
 
-- Conventional Commits: `<type>(<scope>): <description>`. Types: `feat`,
-  `fix`, `chore`, `docs`, `refactor`, `test`, `perf`, `ci`.
+- Conventional Commits: `<type>(<scope>): <description>`, with a type from
+  `COMMIT_TYPES` in `.claude/hooks/config.sh` (`feat`, `fix`, `chore`,
+  `docs`, `content`, `refactor`, `test`, `perf`, `ci`, `build`, `revert`).
+  The `commit-msg` git hook and the Process CI check both enforce it.
 - One logical change per commit, each with a message that explains why.
 - Never commit until {{OWNER}} has approved the change. Summarize the diff
   and wait.
-- Never use `--no-verify`. If a hook fails, fix the cause.
+- Never use `--no-verify`. If a hook fails, fix the cause. (The one
+  exception is the initial commit `init.sh` asks the owner to make on
+  `main`.)
+- Git hooks live in `.githooks/` and need `git config core.hooksPath
+  .githooks` once per clone: `pre-commit` refuses commits on a protected
+  branch, `commit-msg` checks the message.
 - Spec-driven law: a doc change that a code change depends on is committed
   first.
 
@@ -35,9 +42,13 @@
 - Open a PR only when {{OWNER}} asks for one.
 - **Never merge** into `main` (or any protected branch) without {{OWNER}}'s
   explicit approval for that merge.
-- PR description: what changed, why, how it was verified (paste the command
-  output), and the review verdicts. Anything touching CI, headers or
-  dependencies also states the security reasoning.
+- PR description follows `.github/pull_request_template.md`: the `Task:`
+  line naming the task file, what changed, why, how it was verified (paste
+  the command output), and the review verdicts. Anything touching CI,
+  headers or dependencies also states the security reasoning.
+- CI must be green before merge (`verification.md` § What CI runs). The
+  Process check fails a PR whose task file isn't approved and reviewed;
+  label ad-hoc work with no task file `no-task`.
 - No force-push. Roll forward with a revert commit if a bad merge lands.
 
 ## Deploys
