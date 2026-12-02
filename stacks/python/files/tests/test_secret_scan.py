@@ -18,7 +18,9 @@ ROOT = Path(__file__).resolve().parent.parent
 _ = "_"
 
 PATTERNS: dict[str, re.Pattern[str]] = {
-    "Stripe secret or restricted key": re.compile(rf"\b(?:sk|rk){_}(?:live|test){_}[A-Za-z0-9]{{20,}}"),
+    "Stripe secret or restricted key": re.compile(
+        rf"\b(?:sk|rk){_}(?:live|test){_}[A-Za-z0-9]{{20,}}"
+    ),
     "Stripe webhook signing secret": re.compile(rf"\bwhsec{_}[A-Za-z0-9]{{20,}}"),
     "GitHub token": re.compile(rf"\b(?:ghp|gho|ghu|ghs|ghr){_}[A-Za-z0-9]{{30,}}"),
     "GitHub fine-grained token": re.compile(rf"\bgithub{_}pat{_}[A-Za-z0-9_]{{30,}}"),
