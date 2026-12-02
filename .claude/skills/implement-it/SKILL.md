@@ -52,12 +52,9 @@ headers or dependencies always need this gate, even inside an approved task.
 5. **If blocked,** stop and tell the owner. If they agree, set Status to
    `Blocked: <reason>` and `git mv` the file to `tasks/blocked/`, fixing
    links, in one commit.
-6. **Done gate.** When all steps are complete:
-   ```bash
-   {{RUN}} lint && {{RUN}} typecheck && {{RUN}} test && {{RUN}} build
-   ```
-   plus `{{RUN}} test:e2e` when the change touches a covered surface. Paste
-   the output. If a check can't run, say so.
+6. **Done gate.** When all steps are complete, run the done gate in
+   `.claude/rules/verification.md`, plus any slower suite that covers the
+   change. Paste the output. If a check can't run, say so.
 7. **Hand off** to review: `/review-code` from a fresh session, then
    `/ship-task`.
 

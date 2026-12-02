@@ -16,7 +16,8 @@ tool. Pass it this prompt:
 > Load `.claude/skills/code-review/SKILL.md` and apply only its
 > **mechanical** checks to: $ARGUMENTS
 >
-> Run `{{RUN}} lint` and `{{RUN}} typecheck` and report every finding. Grep
+> Run the lint and type-check commands in `.claude/rules/verification.md`
+> and report every finding. Grep
 > the changed files for every iron rule in `CLAUDE.md` that a text search can
 > check. Skip completeness, architecture and intent; list those questions
 > under "Deferred to reviewer-deep".

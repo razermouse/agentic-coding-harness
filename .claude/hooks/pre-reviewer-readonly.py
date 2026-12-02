@@ -37,32 +37,73 @@ if not agent.startswith("reviewer-") or payload.get("tool_name") != "Bash":
 command = (payload.get("tool_input") or {}).get("command") or ""
 
 
-def reviewer_scripts() -> "re.Pattern[str]":
-    default = r"lint|typecheck|format:check|test|test:[a-z:-]+|build|check|audit|audit:prod"
+def read_config() -> "tuple[re.Pattern[str], list[tuple[str, ...]]]":
+    scripts = r"lint|typecheck|format:check|test|test:[a-z:-]+|build|check|audit|audit:prod"
+    commands: list = []
     config = Path(__file__).resolve().parent / "config.sh"
     try:
-        m = re.search(r'^REVIEWER_SCRIPTS="([^"]*)"', config.read_text(), re.M)
-        if m:
-            default = m.group(1)
+        text = config.read_text()
     except OSError:
-        pass
-    return re.compile(rf"^(?:{default})$")
+        text = ""
+    m = re.search(r'^REVIEWER_SCRIPTS="([^"]*)"', text, re.M)
+    if m:
+        scripts = m.group(1)
+    # Every REVIEWER_COMMANDS= line counts, including stack appends like
+    # REVIEWER_COMMANDS="$REVIEWER_COMMANDS;uv run pytest".
+    for m in re.finditer(r'^REVIEWER_COMMANDS="([^"]*)"', text, re.M):
+        for prefix in m.group(1).split(";"):
+            prefix = prefix.strip()
+            if prefix and not prefix.startswith("$"):
+                commands.append(tuple(shlex.split(prefix)))
+    return re.compile(rf"^(?:{scripts})$"), commands
 
 
-SCRIPTS = reviewer_scripts()
+SCRIPTS, EXTRA_COMMANDS = read_config()
 PACKAGE_MANAGERS = {"pnpm", "npm", "yarn", "bun"}
 
 # First word(s) of each command segment that a reviewer may run.
 ALLOWED = [
-    ("git", "diff"), ("git", "log"), ("git", "show"), ("git", "status"),
-    ("git", "rev-parse"), ("git", "merge-base"), ("git", "ls-files"),
-    ("git", "grep"), ("git", "blame"), ("git", "branch", "--show-current"),
-    ("gh", "pr", "view"), ("gh", "pr", "diff"), ("gh", "pr", "checks"),
-    ("grep",), ("rg",), ("ls",), ("cat",), ("head",), ("tail",), ("wc",),
-    ("find",), ("jq",), ("diff",), ("file",), ("stat",), ("pwd",),
-    ("echo",), ("sort",), ("uniq",), ("cut",), ("tr",), ("basename",),
-    ("dirname",), ("realpath",), ("test",), ("[",), ("true",),
+    ("git", "diff"),
+    ("git", "log"),
+    ("git", "show"),
+    ("git", "status"),
+    ("git", "rev-parse"),
+    ("git", "merge-base"),
+    ("git", "ls-files"),
+    ("git", "grep"),
+    ("git", "blame"),
+    ("git", "branch", "--show-current"),
+    ("gh", "pr", "view"),
+    ("gh", "pr", "diff"),
+    ("gh", "pr", "checks"),
+    ("grep",),
+    ("rg",),
+    ("ls",),
+    ("cat",),
+    ("head",),
+    ("tail",),
+    ("wc",),
+    ("find",),
+    ("jq",),
+    ("diff",),
+    ("file",),
+    ("stat",),
+    ("pwd",),
+    ("echo",),
+    ("sort",),
+    ("uniq",),
+    ("cut",),
+    ("tr",),
+    ("basename",),
+    ("dirname",),
+    ("realpath",),
+    ("test",),
+    ("[",),
+    ("true",),
 ]
+
+# Flags that make an otherwise read-only checker write files.
+WRITE_FLAGS = {"--fix", "--fix-only", "--unsafe-fixes", "--write", "--update-snapshots"}
 
 FORBIDDEN_ARGS = {
     "find": {"-delete", "-exec", "-execdir", "-ok", "-okdir", "-fprint", "-fprintf", "-fls"},
@@ -99,10 +140,13 @@ def check_words(words: list) -> None:
     if not words:
         return
     head = words[0].rsplit("/", 1)[-1]
-    words = [head] + words[1:]
+    words = [head, *words[1:]]
+    writes = WRITE_FLAGS & set(words[1:])
+    if writes:
+        block(f"{' '.join(sorted(writes))} writes files")
     if is_allowed_script(words):
         return
-    if not any(tuple(words[: len(a)]) == a for a in ALLOWED):
+    if not any(tuple(words[: len(a)]) == a for a in ALLOWED + EXTRA_COMMANDS):
         block(f"'{' '.join(words[:3])}' is not on the read-only list")
     bad = FORBIDDEN_ARGS.get(head, set()) & set(words[1:])
     if bad:
@@ -118,7 +162,7 @@ def check(cmd: str) -> None:
         if not m:
             break
         check(m.group(1))
-        cmd = cmd[: m.start()] + "SUBST" + cmd[m.end():]
+        cmd = cmd[: m.start()] + "SUBST" + cmd[m.end() :]
 
     lexer = shlex.shlex(cmd, posix=True, punctuation_chars=True)
     lexer.whitespace_split = True

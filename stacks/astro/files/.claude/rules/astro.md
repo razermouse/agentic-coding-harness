@@ -13,6 +13,27 @@ in `src/styles/global.css`), TypeScript strict. See also
 | Layouts | `src/layouts/PascalCase.astro` |
 | Facts | `src/lib/constants.ts` |
 
+## TypeScript
+
+- Strict mode stays on. No `any` without an inline comment saying why;
+  prefer `unknown` and narrow it.
+- `as const` on constant objects. Discriminated unions over optional fields
+  for alternative states.
+- Prefer `const`; `let` only when reassignment is the point.
+- Validate trust-boundary data (API routes, form posts, content
+  collections) with a schema.
+
+## Naming and imports
+
+- Components and layouts `PascalCase`; modules, pages, CSS and images
+  `kebab-case`; functions and variables `camelCase`; event-handler props
+  start with `on`.
+- Use the `@/…` alias for anything outside the current folder. Never
+  `../../`.
+- Group imports: types, framework, third-party, local, with a blank line
+  between groups. No unused imports.
+- No `console.log` in committed code.
+
 ## `.astro` file order
 
 1. Type imports
@@ -38,4 +59,5 @@ in `src/styles/global.css`), TypeScript strict. See also
 - **Every page uses `BaseLayout`** with a unique `title` and `description`.
 - Images go through `astro:assets` (`<Image>`) with explicit `alt`, `width`
   and `height`.
-- Imports use the `@/…` alias; the `post-import-alias` hook flags `../../`.
+- The `post-import-alias` hook flags `../../` imports; `post-format-lint`
+  runs Prettier and ESLint on each edited file.

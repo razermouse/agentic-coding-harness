@@ -48,14 +48,9 @@ don't review your own work.
 
 ## Done gate
 
-Run the gate in `.claude/rules/verification.md` and paste the output:
-
-```bash
-{{RUN}} lint && {{RUN}} typecheck && {{RUN}} test && {{RUN}} build
-```
-
-Add `{{RUN}} test:e2e` when the change touches a covered surface. If anything
-fails, the task isn't done; keep working.
+Run the done gate in `.claude/rules/verification.md` and paste the output,
+plus any slower suite (e2e, integration) that covers what you changed. If
+anything fails, the task isn't done; keep working.
 
 ## Hand-off
 

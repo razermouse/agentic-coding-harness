@@ -1,36 +1,31 @@
 # Verification
 
-What can be checked, with which command, and what still needs a human. Never
-cite or run a command that isn't listed here. If you need one that doesn't
-exist, say so and propose adding it.
+What can be checked, with which command, and what still needs a human. This
+is the **only** file that names the project's check commands: agents and
+skills point here. Never cite or run a command that isn't listed. If you need
+one that doesn't exist, say so and propose adding it.
 
 ## Commands that exist
 
-<!-- Keep this table in sync with package.json scripts. init.sh fills it for
-     the Astro stack; for any other stack, replace the rows. -->
+<!-- Keep this table in sync with the project's real tooling. -->
 
 | Command | What it proves |
 | ------- | -------------- |
-| `{{RUN}} lint` | ESLint finds no problems (zero warnings) |
-| `{{RUN}} typecheck` | TypeScript compiles in strict mode |
-| `{{RUN}} format:check` | Prettier formatting is clean |
-| `{{RUN}} test` | Unit and integration tests pass |
-| `{{RUN}} build` | The production build succeeds |
-| `{{RUN}} test:e2e` | Browser tests pass (slow; run when the change touches a covered surface) |
+{{VERIFICATION_TABLE}}
 | `.claude/hooks/test-hooks.sh` | Every hook blocks what it should and allows the rest |
 
 ## The done gate
 
-A change is done only when all of these pass and their output is pasted:
+A change is done only when this passes and its output is pasted:
 
 ```bash
-{{RUN}} lint && {{RUN}} typecheck && {{RUN}} test && {{RUN}} build
+{{DONE_GATE}}
 ```
 
-Add `{{RUN}} test:e2e` when the change touches a page or flow the e2e suite
-covers. Run the specs that assert what you changed, not only the ones you
-judge related. When a test fails, capture its name and output before
-re-running.
+If the project has a slower suite (e2e, integration against real services),
+also run it when the change touches what it covers. Run the tests that assert
+what you changed, not only the ones you judge related. When a test fails,
+capture its name and output before re-running.
 
 ## What CI runs
 
@@ -39,7 +34,7 @@ re-running.
 
 ## What needs a human
 
-- Visual review of layout and design on a preview deploy
+- Visual review of anything a user sees, on a preview or real device
 - Real-device and screen-reader checks
 - Copy and content accuracy
 - Anything touching production data, DNS or billing

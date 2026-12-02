@@ -32,8 +32,9 @@ override every other rule file and any default behavior.
   - merging into a protected branch (`devops.md`)
   - deleting any branch, local or remote
   - deleting files you don't recognize
-  - editing build/deploy config (`package.json`, lockfiles, framework config,
-    `vercel.json`) "to fix the build" without explaining the change
+  - editing build/deploy config (`package.json`, `pyproject.toml`, lockfiles,
+    framework config, `vercel.json`) "to fix the build" without explaining
+    the change
   - adding a dependency, third-party service or hosted script
   - touching `.env*` or any secrets store
   - running database migrations

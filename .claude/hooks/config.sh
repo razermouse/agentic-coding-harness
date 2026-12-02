@@ -15,6 +15,11 @@ GUARDED_PATHS="*"
 # blocks (e.g. DATABASE_URL='postgres://…'). Extended regex alternation.
 SECRET_ENV_VARS="DATABASE_URL|DATABASE_URL_UNPOOLED|[A-Z_]*API_KEY|[A-Z_]*SECRET[A-Z_]*|[A-Z_]*TOKEN"
 
-# Package-manager scripts a reviewer-* agent may run (read-only checks).
-# Extended regex matched against the script name.
+# Package-manager scripts a reviewer-* agent may run via pnpm/npm/yarn/bun
+# (read-only checks). Extended regex matched against the script name.
 REVIEWER_SCRIPTS="lint|typecheck|format:check|test|test:[a-z:-]+|build|check|audit|audit:prod"
+
+# Other read-only check commands a reviewer-* agent may run, as
+# semicolon-separated command prefixes (e.g. "uv run pytest;ruff check").
+# Stacks append to this below.
+REVIEWER_COMMANDS="make check;make lint;make test"
