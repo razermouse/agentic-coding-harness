@@ -1,4 +1,4 @@
-# claude-project-template
+# agentic-coding-harness
 
 A starting point for web projects built with [Claude Code](https://claude.com/claude-code):
 rules, model-pinned agents, slash commands, skills and hooks that put every
@@ -8,7 +8,7 @@ review → ship), plus an optional Astro + Tailwind + Vercel starter.
 ## Start a new project
 
 ```bash
-gh repo create <owner>/<new-project> --template razermouse/claude-project-template --private --clone
+gh repo create <owner>/<new-project> --template razermouse/agentic-coding-harness --private --clone
 cd <new-project>
 ./scripts/init.sh
 ```
