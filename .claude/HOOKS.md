@@ -22,8 +22,7 @@ trains people to set the bypass permanently. Anything that needs judgment
 | [`pre-branch-guard.sh`](hooks/pre-branch-guard.sh) | Blocking | File writes in this repo while on a protected branch (`PROTECTED_BRANCHES`, `GUARDED_PATHS`) |
 | [`pre-secret-guard.sh`](hooks/pre-secret-guard.sh) | Blocking | Bash commands that carry a credential in their text, which "don't ask again" would persist into `settings.local.json` |
 | [`pre-reviewer-readonly.py`](hooks/pre-reviewer-readonly.py) | Blocking | Bash calls from `reviewer-*` agents that aren't on a read-only allowlist |
-
-Optional packs and the stack add more (listed below this line by `init.sh`).
+<!-- init:hooks -->
 
 ## Conventions
 

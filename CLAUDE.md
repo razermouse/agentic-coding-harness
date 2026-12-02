@@ -72,6 +72,7 @@ Short, imperative rules. Each bullet cites its source.
   that exist, what each proves, what needs a human
 - [`.claude/rules/security.md`](.claude/rules/security.md): secrets, input
   handling, dependencies, headers
+<!-- init:rules -->
 
 If a rules file and a doc disagree, report it to {{OWNER}}. Don't pick one.
 
