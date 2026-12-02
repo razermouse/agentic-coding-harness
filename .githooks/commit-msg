@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+# Git commit-msg hook: Conventional Commits subject (.claude/rules/devops.md).
+# Same check the Process CI workflow runs on every PR commit.
+ROOT="$(git rev-parse --show-toplevel)"
+exec python3 "$ROOT/.github/scripts/check_commits.py" --file "$1"

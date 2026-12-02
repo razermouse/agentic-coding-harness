@@ -1,14 +1,33 @@
 {
   "summary": "Astro 7 (static output, Vercel adapter) · Tailwind 4 · TypeScript strict · ESLint + Prettier · Vitest · Playwright + axe · {{PM}}. Conventions: [`.claude/rules/astro.md`](.claude/rules/astro.md).",
   "commands": [
-    ["{{RUN}} lint", "ESLint finds no problems (zero warnings)"],
-    ["{{RUN}} typecheck", "TypeScript and `.astro` files type-check (`astro check`)"],
-    ["{{RUN}} format:check", "Prettier formatting is clean"],
-    ["{{RUN}} test", "Unit tests pass, including link-check, secret-scan and security-header tests"],
-    ["{{RUN}} build", "The production build succeeds"],
-    ["{{RUN}} test:e2e", "Browser tests and axe scans pass (slow; run when the change touches a page)"]
+    [
+      "{{RUN}} lint",
+      "ESLint finds no problems (zero warnings)"
+    ],
+    [
+      "{{RUN}} typecheck",
+      "TypeScript and `.astro` files type-check (`astro check`)"
+    ],
+    [
+      "{{RUN}} format:check",
+      "Prettier formatting is clean"
+    ],
+    [
+      "{{RUN}} test",
+      "Unit tests pass, including link-check, secret-scan and security-header tests"
+    ],
+    [
+      "{{RUN}} build",
+      "The production build succeeds"
+    ],
+    [
+      "{{RUN}} test:e2e",
+      "Browser tests and axe scans pass (slow; run when the change touches a page)"
+    ]
   ],
   "done_gate": "{{RUN}} lint && {{RUN}} typecheck && {{RUN}} format:check && {{RUN}} test && {{RUN}} build",
   "getting_started": "{{PM}} install\n{{RUN}} dev",
-  "next_step": "{{PM}} install && {{RUN}} lint && {{RUN}} typecheck && {{RUN}} test && {{RUN}} build"
+  "next_step": "{{PM}} install && {{RUN}} lint && {{RUN}} typecheck && {{RUN}} test && {{RUN}} build",
+  "ci": "`.github/workflows/ci.yml` runs on every push to `main` and every PR: lint, type-check and format; a dependency audit (`pnpm audit --prod`, high and above); unit tests; build; and, on PRs, the e2e + axe suite."
 }

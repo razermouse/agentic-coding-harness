@@ -1,0 +1,81 @@
+# The template's own CI: hook tests, and a full init + done gate for every
+# stack (the smoke test in README § Changing the template). scripts/init.sh
+# deletes this file, so projects made from the template never run it.
+name: Template
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+env:
+  GIT_AUTHOR_NAME: ci
+  GIT_AUTHOR_EMAIL: ci@example.invalid
+  GIT_COMMITTER_NAME: ci
+  GIT_COMMITTER_EMAIL: ci@example.invalid
+  INIT: ./scripts/init.sh --name "Smoke Test" --summary "Template smoke test." --yes --no-remote --no-git-hooks
+
+jobs:
+  hooks:
+    name: Hook tests
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: .claude/hooks/test-hooks.sh
+
+  none:
+    name: "Init: --stack none"
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: $INIT --stack none --packs ""
+      - run: >-
+          git add -A && git commit -qm "chore: init"
+      - run: .claude/hooks/test-hooks.sh
+      - name: No placeholders left
+        run: "! git grep -nE '\\{\\{[A-Z_]+\\}\\}'"
+
+  python:
+    name: "Init: --stack python"
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@2a39bcff78b189a5800d31cfcf0205c7a3e8381e # v10.4.1
+      - run: $INIT --stack python --packs testing,db
+      - run: >-
+          uv sync && git add -A && git commit -qm "chore: init"
+      - run: uv run ruff check && uv run ruff format --check && uv run pyright && uv run pytest
+      - run: uv audit --locked --no-dev --preview-features audit-command
+      - run: .claude/hooks/test-hooks.sh
+      - name: No placeholders left
+        run: "! git grep -nE '\\{\\{[A-Z_]+\\}\\}'"
+
+  astro:
+    name: "Init: --stack astro"
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: $INIT --stack astro --packs a11y,testing,i18n,db
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - run: >-
+          pnpm install && git add -A && git commit -qm "chore: init"
+      - run: pnpm lint && pnpm typecheck && pnpm format:check && pnpm test && pnpm build
+      - run: pnpm exec playwright install --with-deps chromium && pnpm test:e2e
+      - run: .claude/hooks/test-hooks.sh
+      - name: No placeholders left
+        run: "! git grep -nE '\\{\\{[A-Z_]+\\}\\}' -- ':!node_modules'"

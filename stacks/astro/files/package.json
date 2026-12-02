@@ -48,6 +48,9 @@
     "onlyBuiltDependencies": [
       "esbuild",
       "sharp"
-    ]
+    ],
+    "overrides": {
+      "@mapbox/node-pre-gyp>tar": "^8.0.2"
+    }
   }
 }

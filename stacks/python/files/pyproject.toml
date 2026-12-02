@@ -36,6 +36,8 @@ select = ["E", "W", "F", "I", "B", "UP", "S", "SIM", "N", "RUF"]
 [tool.ruff.lint.per-file-ignores]
 # Tests assert, and the secret scan shells out to git with fixed arguments.
 "tests/**" = ["S101", "S603", "S607"]
+# The CI checkers shell out to git with fixed arguments.
+".github/scripts/**" = ["S603", "S607"]
 
 [tool.pyright]
 include = ["src", "tests"]

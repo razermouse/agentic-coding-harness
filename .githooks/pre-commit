@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+# Git pre-commit hook: refuse commits on a protected branch, for commits made
+# by hand as well as by Claude (.claude/rules/devops.md). Protected branches
+# come from PROTECTED_BRANCHES in .claude/hooks/config.sh.
+#
+# Enabled by `git config core.hooksPath .githooks` (init.sh does this; run it
+# once in every fresh clone). Skip once, deliberately: git commit --no-verify
+
+ROOT="$(git rev-parse --show-toplevel)"
+PROTECTED_BRANCHES="main"
+# shellcheck source=/dev/null
+[ -f "$ROOT/.claude/hooks/config.sh" ] && source "$ROOT/.claude/hooks/config.sh"
+
+BRANCH="$(git branch --show-current)"
+for protected in $PROTECTED_BRANCHES; do
+    if [ "$BRANCH" = "$protected" ]; then
+        echo "pre-commit: '$BRANCH' is protected; commit on a topic branch instead:" >&2
+        echo "  git switch -c <type>/<slug>   (.claude/rules/devops.md § Branches)" >&2
+        exit 1
+    fi
+done
+exit 0
