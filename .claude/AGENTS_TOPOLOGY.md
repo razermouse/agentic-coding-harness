@@ -1,6 +1,6 @@
 # Agent topology
 
-The five model-pinned agents in [`agents/`](agents/), the commands that
+The five model-pinned agents in `agents/`, the commands that
 dispatch to them, and why work is split this way.
 
 ## The agents

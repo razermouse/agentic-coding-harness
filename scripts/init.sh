@@ -191,7 +191,7 @@ git ls-files -co --exclude-standard -z \
 import os, sys
 subs = {
     "{{PROJECT_NAME}}": os.environ["NAME"],
-    "{{PROJECT_SUMMARY_SHORT}}": os.environ["SUMMARY_SHORT"].replace("\x27", "\\\x27"),
+    "{{PROJECT_SUMMARY_SHORT}}": os.environ["SUMMARY_SHORT"],
     "{{PROJECT_SUMMARY}}": os.environ["SUMMARY"],
     "{{OWNER}}": os.environ["OWNER"],
     "{{RUN}}": os.environ["RUN"],
@@ -200,13 +200,19 @@ subs = {
     "{{STACK_SUMMARY}}": os.environ["STACK_SUMMARY"],
     "{{I18N_LOCALE}}": os.environ["LOCALE"],
 }
+def js_string(v):
+    # The quote style Prettier (singleQuote) would pick.
+    if "\x27" in v and "\x22" not in v:
+        return "\x22" + v + "\x22"
+    return "\x27" + v.replace("\\", "\\\\").replace("\x27", "\\\x27") + "\x27"
 for path in sys.argv[1:]:
     with open(path, encoding="utf-8") as f:
         text = f.read()
     new = text
+    if path.endswith((".ts", ".mjs", ".js")):
+        for k, v in subs.items():
+            new = new.replace("\x27" + k + "\x27", js_string(v))
     for k, v in subs.items():
-        if path.endswith(".ts") and k == "{{PROJECT_NAME}}":
-            v = v.replace("\x27", "\\\x27")
         new = new.replace(k, v)
     if new != text:
         with open(path, "w", encoding="utf-8") as f:

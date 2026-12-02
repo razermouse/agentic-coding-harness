@@ -33,13 +33,17 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
       Skip to main content
     </a>
     <header class="border-b px-4 py-3">
-      <a href="/" class="font-semibold">{SITE.name}</a>
+      <a href="/" class="font-semibold">
+        {SITE.name}
+      </a>
     </header>
     <main id="main" class="mx-auto w-full max-w-3xl flex-1 px-4 py-8">
       <slot />
     </main>
     <footer class="border-t px-4 py-3 text-sm">
-      <p>&copy; {new Date().getFullYear()} {SITE.name}</p>
+      <p>
+        &copy; {new Date().getFullYear()} {SITE.name}
+      </p>
     </footer>
   </body>
 </html>
