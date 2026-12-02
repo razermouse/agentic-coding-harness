@@ -19,7 +19,7 @@ usage() {
     cat <<'EOF'
 Usage: scripts/init.sh [options]
 
-  --name <text>         Project name, e.g. "Crossroads at Park Place"
+  --name <text>         Project name, e.g. "Acme Community Site"
   --summary <text>      One-sentence description of the project
   --owner <text>        Who approves changes (default: "the project owner")
   --stack <astro|none>  App stack to scaffold (default: astro)
