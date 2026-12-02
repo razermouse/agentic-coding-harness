@@ -1,0 +1,49 @@
+---
+import '@/styles/global.css';
+
+import { SITE } from '@/lib/constants';
+
+interface Props {
+  title: string;
+  description?: string;
+  lang?: string;
+}
+
+const { title, description = SITE.description, lang = 'en' } = Astro.props;
+const pageTitle = title === SITE.name ? title : `${title} | ${SITE.name}`;
+const canonical = new URL(Astro.url.pathname, Astro.site);
+---
+
+<!doctype html>
+<html lang={lang}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{pageTitle}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="sitemap" href="/sitemap-index.xml" />
+  </head>
+  <body class="flex min-h-screen flex-col">
+    <header class="border-b px-4 py-3">
+      <a
+        href="#main"
+        class="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:bg-brand focus:p-3 focus:text-brand-contrast"
+      >
+        Skip to main content
+      </a>
+      <a href="/" class="font-semibold">
+        {SITE.name}
+      </a>
+    </header>
+    <main id="main" class="mx-auto w-full max-w-3xl flex-1 px-4 py-8">
+      <slot />
+    </main>
+    <footer class="border-t px-4 py-3 text-sm">
+      <p>
+        &copy; {new Date().getFullYear()} {SITE.name}
+      </p>
+    </footer>
+  </body>
+</html>

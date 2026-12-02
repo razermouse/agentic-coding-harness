@@ -1,0 +1,34 @@
+@import 'tailwindcss';
+
+/* Design tokens. Components use these through Tailwind utilities
+   (bg-brand, text-ink), never raw hex values. */
+@theme {
+  --color-brand: #1d4ed8;
+  --color-brand-contrast: #ffffff;
+  --color-ink: #111827;
+  --color-surface: #ffffff;
+  --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+}
+
+@layer base {
+  html {
+    color: var(--color-ink);
+    background: var(--color-surface);
+    font-family: var(--font-sans);
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--color-brand);
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}

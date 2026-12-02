@@ -1,0 +1,9 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import { SITE } from '@/lib/constants';
+---
+
+<BaseLayout title={SITE.name}>
+  <h1 class="text-3xl font-bold">{SITE.name}</h1>
+  <p class="mt-4">{SITE.description}</p>
+</BaseLayout>

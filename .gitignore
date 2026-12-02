@@ -1,0 +1,30 @@
+# Dependencies and build output
+node_modules/
+dist/
+.astro/
+.vercel/
+.output/
+coverage/
+*.tsbuildinfo
+
+# Test artifacts
+playwright-report/
+test-results/
+blob-report/
+
+# Environment — .env.example is the only env file committed
+.env
+.env.*
+!.env.example
+
+# Claude Code — personal settings and approvals stay local
+.claude/settings.local.json
+.claude/worktrees/
+
+# Logs and OS files
+*.log
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/*
+!.vscode/extensions.json
