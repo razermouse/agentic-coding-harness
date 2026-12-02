@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Initialize a new project from claude-project-template.
+# Initialize a new project from agentic-coding-harness.
 #
 # Run once, from the root of a fresh clone:
 #   ./scripts/init.sh                      # interactive
@@ -277,7 +277,7 @@ else
 fi
 cat <<EOF
   5. Test the hooks:       .claude/hooks/test-hooks.sh
-  6. Commit:               git add -A && git commit -m "chore: initialize from claude-project-template"
+  6. Commit:               git add -A && git commit -m "chore: initialize from agentic-coding-harness"
 EOF
 if [ -n "$LEFT" ]; then
     echo
