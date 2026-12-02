@@ -65,6 +65,16 @@ for b in $PROTECTED_BRANCHES; do
     [ "$(git branch --show-current)" = "$b" ] && BRANCH_EXPECT=2
 done
 check "repo file guarded per branch"   "$BRANCH_EXPECT" "$HOOKS/pre-branch-guard.sh" "$(W "$ROOT/src/x.ts" 'x')"
+check "new dir in repo guarded too"    "$BRANCH_EXPECT" "$HOOKS/pre-branch-guard.sh" "$(W "$ROOT/brand/new/dir/x.md" 'x')"
+# The guard's verdict on main can't be seen from a topic branch, so prove it in
+# a throwaway repo that is on a protected branch.
+TMP_REPO="$(mktemp -d)"
+git -C "$TMP_REPO" init -q -b "${PROTECTED_BRANCHES%% *}"
+mkdir -p "$TMP_REPO/src"
+CLAUDE_PROJECT_DIR="$TMP_REPO" check "blocks on a protected branch" 2 "$HOOKS/pre-branch-guard.sh" "$(W "$TMP_REPO/src/x.ts" 'x')"
+git -C "$TMP_REPO" checkout -q -b feat/x
+CLAUDE_PROJECT_DIR="$TMP_REPO" check "allows on a topic branch"     0 "$HOOKS/pre-branch-guard.sh" "$(W "$TMP_REPO/src/x.ts" 'x')"
+rm -rf "$TMP_REPO"
 check "file outside repo allowed"      0 "$HOOKS/pre-branch-guard.sh" "$(W "/tmp/elsewhere/x.ts" 'x')"
 check "no file_path allowed"           0 "$HOOKS/pre-branch-guard.sh" '{"tool_input":{}}'
 

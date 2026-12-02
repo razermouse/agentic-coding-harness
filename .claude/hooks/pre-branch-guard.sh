@@ -34,10 +34,12 @@ TOPLEVEL=$(git -C "$RESOLVE_DIR" rev-parse --show-toplevel 2>/dev/null || true)
 REL_PATH="${FILE_PATH#"$TOPLEVEL"/}"
 
 GUARDED=0
+set -f  # GUARDED_PATHS holds patterns: don't let the shell expand them to filenames
 for pattern in ${GUARDED_PATHS:-*}; do
     # shellcheck disable=SC2254
     case "$REL_PATH" in $pattern) GUARDED=1; break ;; esac
 done
+set +f
 [ "$GUARDED" = "1" ] || exit 0
 
 # -C on the file's own directory reports that worktree's branch.
