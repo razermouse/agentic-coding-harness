@@ -18,21 +18,19 @@ and `.claude/rules/`. Two tiers: `/review-code` runs the mechanical tier in
 
 ## Tier 1 — Mechanical
 
-Run and paste the output:
-
-```bash
-{{RUN}} lint
-{{RUN}} typecheck
-```
+Run the lint and type-check commands from `.claude/rules/verification.md`
+and paste the output.
 
 Then check the changed files:
 
 - [ ] **Greppable iron rules.** For each row of § Iron rules that a text
       search can check, grep the changed files and report every hit.
-- [ ] **TypeScript.** No `any` without a why-comment; no `@ts-ignore`
-      without a comment and issue link; no casts at trust boundaries.
-- [ ] **Style.** Naming, `@/` imports, structure per `code-style.md`.
-- [ ] **Dead code.** No commented-out code, unused imports, `console.log`,
+- [ ] **Types.** No type escape hatch (`any`, `@ts-ignore`,
+      `# type: ignore`, `cast`) without a why-comment; no unchecked casts
+      at trust boundaries.
+- [ ] **Style.** Naming, imports, structure per `code-style.md` and the
+      stack's rules file.
+- [ ] **Dead code.** No commented-out code, unused imports, debug prints,
       or TODO without a link.
 - [ ] **Facts.** No value retyped that belongs in the data module.
 
