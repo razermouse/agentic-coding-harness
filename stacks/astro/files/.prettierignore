@@ -1,0 +1,14 @@
+dist/
+.astro/
+.vercel/
+node_modules/
+pnpm-lock.yaml
+playwright-report/
+test-results/
+coverage/
+# Claude Code config and task files are prose; formatting them is noise.
+.claude/
+tasks/
+docs/
+CLAUDE.md
+README.md
