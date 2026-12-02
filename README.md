@@ -1,9 +1,11 @@
 # agentic-coding-harness
 
-A starting point for web projects built with [Claude Code](https://claude.com/claude-code):
-rules, model-pinned agents, slash commands, skills and hooks that put every
-change through a gated workflow (task file → review → approval → implement →
-review → ship), plus an optional Astro + Tailwind + Vercel starter.
+A Claude Code harness for any coding project — web apps, Python scripts,
+CLIs, whatever you're building: rules, model-pinned agents, slash commands,
+skills and tested hooks that put every change through a gated workflow
+(task file → review → approval → implement → review → ship). An optional
+Astro + Tailwind + Vercel starter scaffolds web projects; use `--stack none`
+for everything else.
 
 ## Start a new project
 
