@@ -21,11 +21,8 @@ merge; branches are kept for review and for anyone who needs them.
    `/review-security` pass if the diff touches anything in
    `.claude/rules/security.md` § Needs `/review-security`. If not, **refuse**
    and say which review to run first.
-4. Run the done gate and paste the output:
-   ```bash
-   {{RUN}} lint && {{RUN}} typecheck && {{RUN}} test && {{RUN}} build
-   ```
-   plus `{{RUN}} test:e2e` when the change touches a covered surface.
+4. Run the done gate in `.claude/rules/verification.md` and paste the
+   output, plus any slower suite that covers the change.
 
 ## Steps (ask before each)
 

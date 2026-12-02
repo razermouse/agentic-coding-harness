@@ -1,14 +1,16 @@
-# claude-project-template
+# agentic-coding-harness
 
-A starting point for web projects built with [Claude Code](https://claude.com/claude-code):
-rules, model-pinned agents, slash commands, skills and hooks that put every
-change through a gated workflow (task file → review → approval → implement →
-review → ship), plus an optional Astro + Tailwind + Vercel starter.
+A Claude Code harness for any coding project — web apps, Python scripts,
+CLIs, whatever you're building: rules, model-pinned agents, slash commands,
+skills and tested hooks that put every change through a gated workflow
+(task file → review → approval → implement → review → ship). Optional
+stacks scaffold an Astro + Tailwind + Vercel site or a Python project; use
+`--stack none` for anything else.
 
 ## Start a new project
 
 ```bash
-gh repo create <owner>/<new-project> --template razermouse/claude-project-template --private --clone
+gh repo create <owner>/<new-project> --template razermouse/agentic-coding-harness --private --clone
 cd <new-project>
 ./scripts/init.sh
 ```
@@ -25,8 +27,9 @@ see `./scripts/init.sh --help`). It then:
 
 Nothing is committed: review it, fill in `CLAUDE.md` § Iron rules, then commit.
 
-Requires `git`, `jq` and `python3`; the Astro stack also needs Node 22+ and
-pnpm (or npm with `--pm npm`).
+Requires `git`, `jq` and `python3`. The Astro stack also needs Node 22+ and
+pnpm (or npm with `--pm npm`); the Python stack needs
+[uv](https://docs.astral.sh/uv/).
 
 ## What's inside
 
@@ -53,14 +56,20 @@ optional/                    packs, removed by init.sh
   db/                        data-integrity rules + db-migrator skill
 stacks/astro/                Astro 7, Tailwind 4, Vercel, ESLint, Prettier, Vitest, Playwright + axe,
                              link-check / secret-scan / security-header tests, format-lint and import-alias hooks
+stacks/python/               uv, ruff, pyright (strict), pytest, src layout with a CLI entry point,
+                             link-check / secret-scan tests, ruff hook
 scripts/init.sh              the initializer, removed after it runs
 ```
 
 ## Design
 
-- **One place for project law.** Agents and skills are generic. Everything
-  project-specific lives in `CLAUDE.md` § Iron rules, `.claude/rules/`, and
-  `.claude/hooks/config.sh`. A new project edits those, not the agents.
+- **One place for project law.** Agents and skills are generic and
+  language-neutral. Everything project-specific lives in `CLAUDE.md`
+  § Iron rules, `.claude/rules/`, and `.claude/hooks/config.sh`. A new
+  project edits those, not the agents.
+- **One place for commands.** `.claude/rules/verification.md` is the only
+  file that names the check commands and the done gate; every agent and
+  skill points to it. Each stack fills it from its `stack.json`.
 - **Approval gates.** Nothing is created, committed, pushed or merged without
   explicit approval. `/ship-task` never merges and never deletes a branch;
   `settings.json` denies force-push, branch deletion and `--delete-branch`.
@@ -79,12 +88,18 @@ against the project's and port what applies.
 ## Changing the template
 
 Work on a branch. After changing a hook, run `.claude/hooks/test-hooks.sh`.
-After changing `init.sh`, a stack or a pack, smoke-test a full init in a
-scratch clone:
+After changing `init.sh`, a stack or a pack, smoke-test each stack in a
+scratch clone (on a branch named `main`, so the branch guard is exercised):
 
 ```bash
-git clone . /tmp/tpl-test && cd /tmp/tpl-test
+git clone . /tmp/tpl-astro && cd /tmp/tpl-astro && git checkout -b main
 ./scripts/init.sh --name "Smoke Test" --stack astro --packs a11y,testing,i18n,db --yes --no-remote
-pnpm install && pnpm lint && pnpm typecheck && pnpm test && pnpm build
+pnpm install && pnpm lint && pnpm typecheck && pnpm format:check && pnpm test && pnpm build
+.claude/hooks/test-hooks.sh
+
+git clone . /tmp/tpl-python && cd /tmp/tpl-python && git checkout -b main
+./scripts/init.sh --name "Smoke Test" --stack python --packs testing,db --yes --no-remote
+git add -A && git commit -m init   # the secret scan reads tracked files
+uv sync && uv run ruff check && uv run ruff format --check && uv run pyright && uv run pytest
 .claude/hooks/test-hooks.sh
 ```

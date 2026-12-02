@@ -15,32 +15,16 @@
       "Bash(gh pr diff*)",
       "Bash(gh pr checks*)",
       "Bash(gh pr list*)",
-      "Bash({{RUN}} lint)",
-      "Bash({{RUN}} typecheck)",
-      "Bash({{RUN}} format:check)",
-      "Bash({{RUN}} test)",
-      "Bash({{RUN}} test:*)",
-      "Bash({{RUN}} build)",
       "Bash(.claude/hooks/test-hooks.sh)"
     ],
     "ask": [
-      "Edit(/package.json)",
-      "Edit(/pnpm-lock.yaml)",
-      "Edit(/package-lock.json)",
       "Edit(/vercel.json)",
       "Edit(/.env*)",
       "Edit(/.github/workflows/**)",
       "Bash(git push*)",
       "Bash(gh pr create*)",
       "Bash(gh pr merge*)",
-      "Bash(vercel *)",
-      "Bash(pnpm add*)",
-      "Bash(pnpm install*)",
-      "Bash(pnpm remove*)",
-      "Bash(pnpm update*)",
-      "Bash(npm install*)",
-      "Bash(npm uninstall*)",
-      "Bash(npx *)"
+      "Bash(vercel *)"
     ],
     "deny": [
       "Read(/.env)",

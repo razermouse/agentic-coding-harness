@@ -65,7 +65,7 @@ Short, imperative rules. Each bullet cites its source.
 - [`.claude/rules/architecture.md`](.claude/rules/architecture.md): module
   boundaries and structural invariants
 - [`.claude/rules/code-style.md`](.claude/rules/code-style.md): naming,
-  imports, TypeScript, structure
+  types at boundaries, structure (language specifics: the stack rules file)
 - [`.claude/rules/devops.md`](.claude/rules/devops.md): branches, commits,
   PRs, merging, deploys
 - [`.claude/rules/verification.md`](.claude/rules/verification.md): commands

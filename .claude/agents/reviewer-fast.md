@@ -12,17 +12,19 @@ on the page; `reviewer-deep` catches what isn't.
 
 ## What you do
 
-- **Run the checks.** `{{RUN}} lint` and `{{RUN}} typecheck` (and
-  `{{RUN}} test` if asked). Report every finding.
-- **TypeScript discipline.** Flag `any` without a why-comment, `@ts-ignore`
-  without a comment and issue reference, unsafe casts at trust boundaries.
+- **Run the checks.** The lint and type-check commands listed in
+  `.claude/rules/verification.md` (and the tests, if asked). Report every
+  finding.
+- **Type discipline.** Flag escape hatches without a why-comment (`any`,
+  `@ts-ignore`, `# type: ignore`, `cast(...)`), and unchecked casts at trust
+  boundaries.
 - **Greppable iron rules.** For each row of `CLAUDE.md` § Iron rules that a
   text search can check (raw hex instead of tokens, retyped facts, forbidden
   imports, missing `alt`), grep the changed files and report every hit.
-- **Code style.** Check naming, import aliases and structure against
-  `.claude/rules/code-style.md`.
-- **Dead code.** Commented-out code, unused imports, `console.log`, TODOs
-  without a link.
+- **Code style.** Check naming, imports and structure against
+  `.claude/rules/code-style.md` and the stack's rules file.
+- **Dead code.** Commented-out code, unused imports, debug prints
+  (`console.log`, `print`), TODOs without a link.
 - **Test triage.** When given failing tests, classify each as STALE TEST /
   REAL BUG / INFRA SKIP / OBSOLETE TEST. Triage is your work; fixing is
   `coder`'s.

@@ -55,7 +55,7 @@ promote the assertion and delete the pin, and say so in the plan.
 
 **Blast radius:** <files, interfaces, data shapes, external dependents>
 
-**Steps** (each leaves `{{RUN}} lint && {{RUN}} typecheck && {{RUN}} test` green)
+**Steps** (each leaves the done gate in `.claude/rules/verification.md` green)
 1. <step> — verify: <how>
 
 **Must not change**

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Initialize a new project from claude-project-template.
+# Initialize a new project from agentic-coding-harness.
 #
 # Run once, from the root of a fresh clone:
 #   ./scripts/init.sh                      # interactive
@@ -22,10 +22,12 @@ Usage: scripts/init.sh [options]
   --name <text>         Project name, e.g. "Acme Community Site"
   --summary <text>      One-sentence description of the project
   --owner <text>        Who approves changes (default: "the project owner")
-  --stack <astro|none>  App stack to scaffold (default: astro)
+  --stack <astro|python|none>
+                        Stack to scaffold (default: astro). "none" keeps only
+                        the language-neutral Claude Code setup
   --packs <list>        Comma-separated optional packs: a11y,testing,i18n,db
                         (default: a11y,testing)
-  --pm <pnpm|npm>       Package manager (default: pnpm)
+  --pm <pnpm|npm>       Package manager for the Astro stack (default: pnpm)
   --site-url <url>      Production URL, for the Astro stack
   --locale <code>       Second locale for the i18n pack (default: es)
   --ssh-host <alias>    SSH host alias for the git remote (default: github-personal)
@@ -76,15 +78,24 @@ DEFAULT_NAME="$(basename "$ROOT")"
 ask NAME "Project name" "$DEFAULT_NAME"
 [ "$SUMMARY_GIVEN" = "1" ] || ask SUMMARY "One-sentence summary" "TODO: describe $NAME in one sentence."
 [ "$OWNER_GIVEN" = "1" ] || ask OWNER "Who approves changes" "the project owner"
-ask STACK "Stack (astro|none)" "astro"
+ask STACK "Stack (astro|python|none)" "astro"
 [ "$PACKS_GIVEN" = "1" ] || ask PACKS "Optional packs (a11y,testing,i18n,db; blank for none)" "a11y,testing"
-ask PM "Package manager (pnpm|npm)" "pnpm"
+case "$STACK" in astro|python|none) ;; *) die "--stack must be astro, python or none" ;; esac
 
-case "$STACK" in astro|none) ;; *) die "--stack must be astro or none" ;; esac
-case "$PM" in pnpm) RUN="pnpm" ;; npm) RUN="npm run" ;; *) die "--pm must be pnpm or npm" ;; esac
+if [ "$STACK" = "astro" ]; then
+    ask PM "Package manager (pnpm|npm)" "pnpm"
+    case "$PM" in pnpm) RUN="pnpm" ;; npm) RUN="npm run" ;; *) die "--pm must be pnpm or npm" ;; esac
+elif [ "$STACK" = "python" ]; then
+    PM="uv" RUN="uv run"
+else
+    PM="" RUN=""
+fi
 
 PACKAGE_NAME="$(printf '%s' "$NAME" | tr '[:upper:]' '[:lower:]' | sed -E 's/[^a-z0-9]+/-/g; s/^-+|-+$//g')"
 [ -n "$PACKAGE_NAME" ] || PACKAGE_NAME="app"
+# Python import name: underscores, and it can't start with a digit.
+PACKAGE_MODULE="${PACKAGE_NAME//-/_}"
+case "$PACKAGE_MODULE" in [0-9]*) PACKAGE_MODULE="app_$PACKAGE_MODULE" ;; esac
 
 if [ "$STACK" = "astro" ]; then
     ask SITE_URL "Production URL" "https://$PACKAGE_NAME.vercel.app"
@@ -98,7 +109,7 @@ for pack in "${PACK_LIST[@]}"; do
 done
 
 echo
-echo "Initializing '$NAME' — stack: $STACK, packs: ${PACKS:-none}, package manager: $PM"
+echo "Initializing '$NAME' — stack: $STACK, packs: ${PACKS:-none}${PM:+, package manager: $PM}"
 
 # --- apply a stack or pack ----------------------------------------------------
 HOOK_ROWS=""
@@ -150,11 +161,27 @@ apply_overlay() {
     fi
 }
 
-if [ "$STACK" = "astro" ]; then
-    apply_overlay "stacks/astro"
-    STACK_SUMMARY="Astro 7 (static output, Vercel adapter) · Tailwind 4 · TypeScript strict · ESLint + Prettier · Vitest · Playwright + axe · $PM. Conventions: [\`.claude/rules/astro.md\`](.claude/rules/astro.md)."
+if [ "$STACK" != "none" ]; then
+    apply_overlay "stacks/$STACK"
+    SJ="stacks/$STACK/stack.json"
+    STACK_SUMMARY="$(jq -r .summary "$SJ")"
+    VERIFICATION_TABLE="$(jq -r '.commands[] | "| `\(.[0])` | \(.[1]) |"' "$SJ")"
+    DONE_GATE="$(jq -r .done_gate "$SJ")"
+    GETTING_STARTED="$(jq -r .getting_started "$SJ")"
+    NEXT_STEP="Install and verify:  $(jq -r .next_step "$SJ")"
+    for v in GETTING_STARTED NEXT_STEP; do
+        val="${!v}"; val="${val//\{\{PM\}\}/$PM}"; val="${val//\{\{RUN\}\}/$RUN}"
+        val="${val//\{\{PACKAGE_NAME\}\}/$PACKAGE_NAME}"; printf -v "$v" '%s' "$val"
+    done
+    if [ "$STACK" = "python" ] && [ "$PACKAGE_MODULE" != "app_pkg" ]; then
+        mv src/app_pkg "src/$PACKAGE_MODULE"
+    fi
 else
-    STACK_SUMMARY="<!-- Describe the stack: framework, styling, language, test tools, package manager, hosting. Then update the commands table in .claude/rules/verification.md to match package.json. -->"
+    STACK_SUMMARY="<!-- Describe the stack: language, framework, test tools, package manager, hosting. -->"
+    VERIFICATION_TABLE="| _e.g. \`make lint\`_ | _Replace these rows with the project's real check commands_ |"
+    DONE_GATE="# TODO: the command(s) that prove a change is done, e.g. make lint && make test"
+    GETTING_STARTED="# TODO: how to install and run the project"
+    NEXT_STEP="Scaffold the project, then fill in .claude/rules/verification.md (commands + done gate)"
 fi
 
 for pack in "${PACK_LIST[@]}"; do
@@ -173,7 +200,7 @@ for path, marker, rows in (("CLAUDE.md", "<!-- init:rules -->\n", rules),
 PY
 
 # npm: drop pnpm-only package.json fields.
-if [ "$PM" = "npm" ] && [ -f package.json ]; then
+if [ "$STACK" = "astro" ] && [ "$PM" = "npm" ] && [ -f package.json ]; then
     tmp="$(mktemp)"
     jq 'del(.packageManager, .pnpm)' package.json >"$tmp" && mv "$tmp" package.json
     sed -i 's/pnpm-lock.yaml/package-lock.json/' .prettierignore 2>/dev/null || true
@@ -181,23 +208,29 @@ fi
 
 # --- fill placeholders ---------------------------------------------------------
 SUMMARY_SHORT="$(printf '%s' "$SUMMARY" | head -c 155)"
-export NAME SUMMARY SUMMARY_SHORT OWNER RUN PACKAGE_NAME SITE_URL STACK_SUMMARY
+export NAME SUMMARY SUMMARY_SHORT OWNER RUN PM PACKAGE_NAME PACKAGE_MODULE SITE_URL
+export STACK_SUMMARY VERIFICATION_TABLE DONE_GATE
 export LOCALE="${LOCALE:-es}"
 
 git ls-files -co --exclude-standard -z \
     | grep -zv -e '^optional/' -e '^stacks/' -e '^scripts/init.sh$' \
     | xargs -0 grep -lZ '{{' 2>/dev/null \
     | xargs -0 -r python3 -c '
-import os, sys
+import json, os, sys
 subs = {
+    # Blocks first: they carry placeholders of their own.
+    "{{VERIFICATION_TABLE}}": os.environ["VERIFICATION_TABLE"],
+    "{{DONE_GATE}}": os.environ["DONE_GATE"],
+    "{{STACK_SUMMARY}}": os.environ["STACK_SUMMARY"],
     "{{PROJECT_NAME}}": os.environ["NAME"],
     "{{PROJECT_SUMMARY_SHORT}}": os.environ["SUMMARY_SHORT"],
     "{{PROJECT_SUMMARY}}": os.environ["SUMMARY"],
     "{{OWNER}}": os.environ["OWNER"],
     "{{RUN}}": os.environ["RUN"],
+    "{{PM}}": os.environ["PM"],
     "{{PACKAGE_NAME}}": os.environ["PACKAGE_NAME"],
+    "{{PACKAGE_MODULE}}": os.environ["PACKAGE_MODULE"],
     "{{SITE_URL}}": os.environ["SITE_URL"],
-    "{{STACK_SUMMARY}}": os.environ["STACK_SUMMARY"],
     "{{I18N_LOCALE}}": os.environ["LOCALE"],
 }
 def js_string(v):
@@ -212,6 +245,9 @@ for path in sys.argv[1:]:
     if path.endswith((".ts", ".mjs", ".js")):
         for k, v in subs.items():
             new = new.replace("\x27" + k + "\x27", js_string(v))
+    if path.endswith(".toml"):
+        for k, v in subs.items():
+            new = new.replace("\x22" + k + "\x22", json.dumps(v, ensure_ascii=False))
     for k, v in subs.items():
         new = new.replace(k, v)
     if new != text:
@@ -228,8 +264,7 @@ $SUMMARY
 ## Getting started
 
 \`\`\`bash
-$PM install
-$RUN dev
+$GETTING_STARTED
 \`\`\`
 
 ## Working with Claude Code
@@ -270,14 +305,10 @@ Done. Next:
   2. Fill in CLAUDE.md:    'What this project is' and the Iron rules table
   3. Edit hook settings:   .claude/hooks/config.sh (protected branches, secret env vars)
 EOF
-if [ "$STACK" = "astro" ]; then
-    echo "  4. Install and verify:  $PM install && $RUN lint && $RUN typecheck && $RUN test && $RUN build"
-else
-    echo "  4. Scaffold your app, then update .claude/rules/verification.md to match its scripts"
-fi
+echo "  4. $NEXT_STEP"
 cat <<EOF
   5. Test the hooks:       .claude/hooks/test-hooks.sh
-  6. Commit:               git add -A && git commit -m "chore: initialize from claude-project-template"
+  6. Commit:               git add -A && git commit -m "chore: initialize from agentic-coding-harness"
 EOF
 if [ -n "$LEFT" ]; then
     echo
