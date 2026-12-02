@@ -90,7 +90,9 @@ def test_reads_enough_files(root: str) -> None:
 
 
 def test_no_link_points_to_a_missing_file() -> None:
-    problems = [p for root in MINIMUM_FILES for f in markdown_files(root) for p in problems_in(f)[1]]
+    problems = [
+        p for root in MINIMUM_FILES for f in markdown_files(root) for p in problems_in(f)[1]
+    ]
     assert problems == [], f"{len(problems)} unresolved:\n" + "\n".join(problems)
 
 
