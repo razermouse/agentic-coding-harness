@@ -21,6 +21,7 @@ security headers or dependencies with its security reasoning.
 Done gate from `.claude/rules/verification.md` (paste the output):
 
 ```
+
 ```
 
 - [ ] Tests added or updated for the change
