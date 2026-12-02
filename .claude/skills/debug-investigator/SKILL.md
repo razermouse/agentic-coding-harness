@@ -10,10 +10,10 @@ Find the actual cause. Do not pattern-match to a plausible one.
 
 The built or running output is the truth; the source is a claim about it.
 
-```bash
-{{RUN}} build                      # or run the failing test / start the dev server
-grep -rn "<the thing>" dist/ | head  # for a static build, inspect what actually shipped
-```
+Run the failing test, script or build (commands in
+`.claude/rules/verification.md`) and look at what it actually produced: the
+output, the log, the built files (`grep -rn "<the thing>" dist/` for a
+static site).
 
 If you can't see the bug in the output, you haven't reproduced it. Say so
 rather than reasoning forward from the source.

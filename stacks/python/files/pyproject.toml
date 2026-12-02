@@ -1,0 +1,48 @@
+[project]
+name = "{{PACKAGE_NAME}}"
+version = "0.1.0"
+description = "{{PROJECT_SUMMARY_SHORT}}"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = []
+
+[project.scripts]
+{{PACKAGE_NAME}} = "{{PACKAGE_MODULE}}.main:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/{{PACKAGE_MODULE}}"]
+
+[dependency-groups]
+dev = [
+  "pytest>=8",
+  "ruff>=0.8",
+  "pyright>=1.1.390",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+# E/W pycodestyle, F pyflakes, I isort, B bugbear, UP pyupgrade, S bandit,
+# SIM simplify, N naming, RUF ruff-specific.
+select = ["E", "W", "F", "I", "B", "UP", "S", "SIM", "N", "RUF"]
+
+[tool.ruff.lint.per-file-ignores]
+# Tests assert, and the secret scan shells out to git with fixed arguments.
+"tests/**" = ["S101", "S603", "S607"]
+
+[tool.pyright]
+include = ["src", "tests"]
+typeCheckingMode = "strict"
+venvPath = "."
+venv = ".venv"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"
