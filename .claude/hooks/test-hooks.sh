@@ -105,6 +105,75 @@ check "reviewer blocked: pnpm add"     2 "$HOOKS/pre-reviewer-readonly.py" "$(B 
 check "reviewer blocked: git commit"   2 "$HOOKS/pre-reviewer-readonly.py" "$(B "git commit -m x" reviewer-deep)"
 check "non-reviewer unaffected"        0 "$HOOKS/pre-reviewer-readonly.py" "$(B "sed -i s/a/b/ src/a.ts" coder)"
 
+# run_case <name> <expected_exit> <command...> — for git hooks and CI scripts.
+run_case() {
+    local name="$1" exp="$2" out rc
+    shift 2
+    out=$("$@" 2>&1)
+    rc=$?
+    if [ "$rc" = "$exp" ]; then
+        echo "  PASS  $name"
+        pass=$((pass + 1))
+    else
+        echo "  FAIL  $name — expected exit $exp, got $rc"
+        printf '%s\n' "$out" | sed 's/^/          /'
+        fail=$((fail + 1))
+    fi
+}
+
+echo "== git hooks and CI checks =="
+export PYTHONDONTWRITEBYTECODE=1  # no __pycache__ in the repo or the throwaway project
+MSG="$(mktemp)"
+commit_msg() { printf '%s\n' "$1" >"$MSG"; bash .githooks/commit-msg "$MSG"; }
+run_case "commit-msg accepts feat(scope): x"  0 commit_msg "feat(ci): add the process check"
+run_case "commit-msg accepts fix!: x"         0 commit_msg "fix!: drop the old flag"
+run_case "commit-msg accepts a git merge"     0 commit_msg "Merge branch 'main' into feat/x"
+run_case "commit-msg accepts a git revert"    0 commit_msg 'Revert "feat: add x"'
+run_case "commit-msg skips comment lines"     0 commit_msg "$(printf '# comment\ndocs: fix typo')"
+run_case "commit-msg rejects no type"         1 commit_msg "update stuff"
+run_case "commit-msg rejects unknown type"    1 commit_msg "feature: add x"
+run_case "commit-msg rejects no space"        1 commit_msg "feat:add x"
+run_case "commit-msg rejects a long subject"  1 commit_msg "feat: $(printf 'x%.0s' {1..100})"
+run_case "commit-msg rejects empty"           1 commit_msg ""
+rm -f "$MSG"
+
+# A throwaway project with the CI scripts, config and some task files.
+P="$(mktemp -d)"
+mkdir -p "$P/.github" "$P/.claude/hooks" "$P/tasks/approved" "$P/tasks/draft" "$P/src"
+cp -r .github/scripts "$P/.github/" && rm -rf "$P/.github/scripts/__pycache__" && cp -r .githooks "$P/" && cp "$HOOKS/config.sh" "$P/.claude/hooks/"
+printf 'Status: Ready\n\nReviewed: reviewer-deep 2026-12-02 — 0 issues; fixed: none; left: none.\n' >"$P/tasks/approved/feat-good.md"
+printf 'Status: Ready\n\nReviewed: reviewer-deep <date> — <N> issues\n' >"$P/tasks/approved/feat-unreviewed.md"
+printf 'Status: Draft\n\nReviewed: reviewer-deep 2026-12-02 — 0 issues\n' >"$P/tasks/draft/feat-draft.md"
+G=(git -C "$P" -c user.name=t -c user.email=t@example.invalid -c core.hooksPath=/dev/null)
+"${G[@]}" init -q -b "${PROTECTED_BRANCHES%% *}" && "${G[@]}" add -A && "${G[@]}" commit -qm "chore: init"
+BASE="$("${G[@]}" rev-parse HEAD)"
+
+pr_task() { # pr_task <body> [labels_json] [author] [base] [head]
+    PR_BODY="$1" PR_LABELS="${2:-[]}" PR_AUTHOR="${3:-someone}" BASE_SHA="${4:-}" HEAD_SHA="${5:-}" \
+        GITHUB_STEP_SUMMARY="" python3 "$P/.github/scripts/check_pr_task.py"
+}
+run_case "PR task: approved + reviewed passes" 0 pr_task "Task: tasks/approved/feat-good.md"
+run_case "PR task: markdown link form passes"  0 pr_task "**Task:** [x](tasks/approved/feat-good.md)"
+run_case "PR task: no Task line fails"         1 pr_task "Summary: did things"
+run_case "PR task: template placeholder fails" 1 pr_task "Task: tasks/<folder>/<file>.md"
+run_case "PR task: missing file fails"         1 pr_task "Task: tasks/approved/feat-nope.md"
+run_case "PR task: draft folder fails"         1 pr_task "Task: tasks/draft/feat-draft.md"
+run_case "PR task: placeholder review fails"   1 pr_task "Task: tasks/approved/feat-unreviewed.md"
+run_case "PR task: no-task label passes"       0 pr_task "" '["no-task"]'
+run_case "PR task: Dependabot passes"          0 pr_task "" '[]' "dependabot[bot]"
+"${G[@]}" checkout -q -b docs/tasks && echo x >>"$P/tasks/draft/feat-draft.md" && "${G[@]}" commit -qam "docs(tasks): edit draft"
+run_case "PR task: tasks-only change passes"   0 pr_task "" '[]' someone "$BASE" "$("${G[@]}" rev-parse HEAD)"
+"${G[@]}" checkout -q -b feat/code && echo x >"$P/src/a.py" && "${G[@]}" add -A && "${G[@]}" commit -qm "bad message"
+run_case "PR task: code change needs a task"   1 pr_task "" '[]' someone "$BASE" "$("${G[@]}" rev-parse HEAD)"
+run_case "commits: range with a bad one fails" 1 python3 "$P/.github/scripts/check_commits.py" --range "$BASE..HEAD"
+run_case "commits: conforming range passes"    0 python3 "$P/.github/scripts/check_commits.py" --range "$BASE..docs/tasks"
+
+git_commit() { git -C "$P" -c user.name=t -c user.email=t@example.invalid -c core.hooksPath=.githooks commit -q --allow-empty -m "chore: empty"; }
+run_case "pre-commit allows a topic branch"    0 git_commit
+"${G[@]}" checkout -q "${PROTECTED_BRANCHES%% *}"
+run_case "pre-commit blocks a protected branch" 1 git_commit
+rm -rf "$P"
+
 for extra in "$HOOKS"/tests.d/*.sh; do
     [ -f "$extra" ] || continue
     # shellcheck disable=SC1090

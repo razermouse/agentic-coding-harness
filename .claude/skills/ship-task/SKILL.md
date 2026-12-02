@@ -42,23 +42,18 @@ Report the preview URL if the host builds one (needed for visual review).
 
 ### 3. Pull request (only if the owner asks)
 
+Fill in `.github/pull_request_template.md` and pass it as the body. The
+first line must be `Task: tasks/<folder>/<file>.md`, naming the task file:
+the Process CI check fails the PR without it, or if that file isn't approved
+and reviewed. For ad-hoc work with no task file, ask the owner before adding
+the `no-task` label (`--label no-task`).
+
 ```bash
-gh pr create --base <base> --title "<type>(<scope>): <summary>" --body "$(cat <<'EOF'
-## Summary
-- What this changes, and why (link the task file)
-
-## Verification
-<done-gate commands and their output>
-
-## Review
-- /review-code (reviewer-deep): <hand-off line>
-- /review-security: <hand-off line, or "n/a — no security surface touched">
-
-## Preview
-<preview URL, for visual changes>
-EOF
-)"
+gh pr create --base <base> --title "<type>(<scope>): <summary>" --body-file <filled-in template>
 ```
+
+The title must be Conventional Commits too: a squash merge uses it as the
+commit message. After opening, report the CI status (`gh pr checks`).
 
 ### 4. Stop
 
