@@ -29,8 +29,21 @@ capture its name and output before re-running.
 
 ## What CI runs
 
-<!-- Describe what CI enforces, or write "There is no CI; the local done gate
-     is the only gate." Don't let this section claim checks that don't run. -->
+<!-- Keep this in sync with .github/workflows/. Don't let it claim checks that
+     don't run. -->
+
+{{CI_SUMMARY}}
+
+`.github/workflows/process.yml` runs on every PR. It fails unless the PR body
+names its task file (`Task: tasks/<folder>/<file>.md`) and that file is
+approved (in `approved/`, `in-progress/` or `completed/`) and holds a
+`Reviewed:` line from `/review-task`. Dependabot PRs, PRs that change only
+`tasks/`, and PRs labeled `no-task` (ad-hoc work) are exempt. It also fails
+any commit whose message isn't Conventional Commits.
+
+Required checks only block a merge where branch protection or a ruleset
+requires them (GitHub Pro, or a public repo). Otherwise a failing check is a
+red ✗ on the PR: never merge past one without {{OWNER}}'s explicit approval.
 
 ## What needs a human
 

@@ -29,8 +29,9 @@ Commands and agents: [`../.claude/AGENTS_TOPOLOGY.md`](../.claude/AGENTS_TOPOLOG
 1. **Draft.** `/author-task <item>` writes the file to `draft/`. Nothing is
    built from a Draft.
 2. **Review the task file.** `/review-task tasks/draft/<file>.md` from a
-   fresh session. Report-only; it ends with a `Reviewed:` line. The session
-   fills in `fixed:` and `left:`, proposes the line and any fixes to
+   fresh session. Report-only; it ends with a `Reviewed:` line (the Process
+   CI check requires that line, dated, in the task file a PR names). The
+   session fills in `fixed:` and `left:`, proposes the line and any fixes to
    {{OWNER}}, and adds it to NOTES once approved.
 3. **Approve.** {{OWNER}} approves the file or asks for changes. The
    approving session sets `Ready` (or `Blocked`) and moves the file, on a

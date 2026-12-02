@@ -24,6 +24,21 @@ trains people to set the bypass permanently. Anything that needs judgment
 | [`pre-reviewer-readonly.py`](hooks/pre-reviewer-readonly.py) | Blocking | Bash calls from `reviewer-*` agents that aren't on a read-only allowlist |
 <!-- init:hooks -->
 
+## Git hooks and CI
+
+Claude Code hooks fire only on Claude's own tool calls. The same rules are
+enforced for commits made by hand, and on GitHub, by:
+
+| Where | File | Enforces |
+| ----- | ---- | -------- |
+| git `pre-commit` | [`../.githooks/pre-commit`](../.githooks/pre-commit) | No commits on a protected branch (`PROTECTED_BRANCHES`) |
+| git `commit-msg` | [`../.githooks/commit-msg`](../.githooks/commit-msg) | Conventional Commits subject (`COMMIT_TYPES`, `COMMIT_SUBJECT_MAX`) |
+| CI, every PR | [`../.github/workflows/process.yml`](../.github/workflows/process.yml) | The PR names an approved, reviewed task file (`SHIPPABLE_TASK_FOLDERS`), and every commit message conforms |
+
+Git hooks need `git config core.hooksPath .githooks` once per clone
+(`init.sh` sets it). Both read [`hooks/config.sh`](hooks/config.sh), and
+`test-hooks.sh` tests them alongside the Claude Code hooks.
+
 ## Conventions
 
 - Every hook sources [`hooks/lib/parse_payload.sh`](hooks/lib/parse_payload.sh)
