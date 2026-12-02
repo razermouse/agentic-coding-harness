@@ -1,12 +1,25 @@
 {
   "summary": "Python 3.12+ · uv (environments, dependencies, lockfile) · ruff (lint + format) · pyright (strict) · pytest · src layout. Conventions: [`.claude/rules/python.md`](.claude/rules/python.md).",
   "commands": [
-    ["uv run ruff check", "Ruff lint rules pass (includes import order and security checks)"],
-    ["uv run ruff format --check", "Code is ruff-formatted"],
-    ["uv run pyright", "Type-checks in strict mode"],
-    ["uv run pytest", "Tests pass, including link-check and secret-scan tests"]
+    [
+      "uv run ruff check",
+      "Ruff lint rules pass (includes import order and security checks)"
+    ],
+    [
+      "uv run ruff format --check",
+      "Code is ruff-formatted"
+    ],
+    [
+      "uv run pyright",
+      "Type-checks in strict mode"
+    ],
+    [
+      "uv run pytest",
+      "Tests pass, including link-check and secret-scan tests"
+    ]
   ],
   "done_gate": "uv run ruff check && uv run ruff format --check && uv run pyright && uv run pytest",
   "getting_started": "uv sync\nuv run {{PACKAGE_NAME}} --help",
-  "next_step": "uv sync && uv run ruff check && uv run ruff format --check && uv run pyright && uv run pytest"
+  "next_step": "uv sync && uv run ruff check && uv run ruff format --check && uv run pyright && uv run pytest",
+  "ci": "`.github/workflows/ci.yml` runs on every push to `main` and every PR: `uv sync --locked` (so `uv.lock` must be committed), ruff check, ruff format check, pyright, pytest, and a dependency audit (`uv audit`, a uv preview feature)."
 }

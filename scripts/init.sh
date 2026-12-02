@@ -32,13 +32,14 @@ Usage: scripts/init.sh [options]
   --locale <code>       Second locale for the i18n pack (default: es)
   --ssh-host <alias>    SSH host alias for the git remote (default: github-personal)
   --no-remote           Leave the git remote alone
+  --no-git-hooks        Don't point core.hooksPath at .githooks/
   --yes                 Accept defaults for anything not given; don't prompt
   -h, --help            Show this help
 EOF
 }
 
 NAME="" SUMMARY="" OWNER="" STACK="" PACKS="" PM="" SITE_URL="" LOCALE=""
-SSH_HOST="github-personal" SET_REMOTE=1 YES=0
+SSH_HOST="github-personal" SET_REMOTE=1 GIT_HOOKS=1 YES=0
 SUMMARY_GIVEN=0 OWNER_GIVEN=0 PACKS_GIVEN=0
 
 while [ $# -gt 0 ]; do
@@ -53,6 +54,7 @@ while [ $# -gt 0 ]; do
         --locale) LOCALE="$2"; shift 2 ;;
         --ssh-host) SSH_HOST="$2"; shift 2 ;;
         --no-remote) SET_REMOTE=0; shift ;;
+        --no-git-hooks) GIT_HOOKS=0; shift ;;
         --yes|-y) YES=1; shift ;;
         -h|--help) usage; exit 0 ;;
         *) echo "init: unknown option $1" >&2; usage >&2; exit 1 ;;
@@ -169,6 +171,7 @@ if [ "$STACK" != "none" ]; then
     DONE_GATE="$(jq -r .done_gate "$SJ")"
     GETTING_STARTED="$(jq -r .getting_started "$SJ")"
     NEXT_STEP="Install and verify:  $(jq -r .next_step "$SJ")"
+    CI_SUMMARY="$(jq -r .ci "$SJ")"
     for v in GETTING_STARTED NEXT_STEP; do
         val="${!v}"; val="${val//\{\{PM\}\}/$PM}"; val="${val//\{\{RUN\}\}/$RUN}"
         val="${val//\{\{PACKAGE_NAME\}\}/$PACKAGE_NAME}"; printf -v "$v" '%s' "$val"
@@ -182,6 +185,7 @@ else
     DONE_GATE="# TODO: the command(s) that prove a change is done, e.g. make lint && make test"
     GETTING_STARTED="# TODO: how to install and run the project"
     NEXT_STEP="Scaffold the project, then fill in .claude/rules/verification.md (commands + done gate)"
+    CI_SUMMARY="There is no code CI yet. Add \`.github/workflows/ci.yml\` that runs the done gate, then describe it here."
 fi
 
 for pack in "${PACK_LIST[@]}"; do
@@ -204,12 +208,26 @@ if [ "$STACK" = "astro" ] && [ "$PM" = "npm" ] && [ -f package.json ]; then
     tmp="$(mktemp)"
     jq 'del(.packageManager, .pnpm)' package.json >"$tmp" && mv "$tmp" package.json
     sed -i 's/pnpm-lock.yaml/package-lock.json/' .prettierignore 2>/dev/null || true
+    # CI: npm needs no setup action; npm ci installs from the lockfile.
+    python3 - <<'PY'
+import re
+p = ".github/workflows/ci.yml"
+s = open(p).read()
+s = re.sub(r"      - uses: pnpm/action-setup@[^\n]*\n", "", s)
+s = s.replace("cache: pnpm", "cache: npm")
+s = s.replace("pnpm install --frozen-lockfile", "npm ci")
+s = s.replace("pnpm audit --prod --audit-level=high", "npm audit --omit=dev --audit-level=high")
+s = s.replace("pnpm exec ", "npx ")
+s = re.sub(r"run: pnpm (\S+)", r"run: npm run \1", s)
+open(p, "w").write(s)
+PY
+    CI_SUMMARY="${CI_SUMMARY//pnpm audit --prod/npm audit --omit=dev}"
 fi
 
 # --- fill placeholders ---------------------------------------------------------
 SUMMARY_SHORT="$(printf '%s' "$SUMMARY" | head -c 155)"
 export NAME SUMMARY SUMMARY_SHORT OWNER RUN PM PACKAGE_NAME PACKAGE_MODULE SITE_URL
-export STACK_SUMMARY VERIFICATION_TABLE DONE_GATE
+export STACK_SUMMARY VERIFICATION_TABLE DONE_GATE CI_SUMMARY
 export LOCALE="${LOCALE:-es}"
 
 git ls-files -co --exclude-standard -z \
@@ -222,6 +240,7 @@ subs = {
     "{{VERIFICATION_TABLE}}": os.environ["VERIFICATION_TABLE"],
     "{{DONE_GATE}}": os.environ["DONE_GATE"],
     "{{STACK_SUMMARY}}": os.environ["STACK_SUMMARY"],
+    "{{CI_SUMMARY}}": os.environ["CI_SUMMARY"],
     "{{PROJECT_NAME}}": os.environ["NAME"],
     "{{PROJECT_SUMMARY_SHORT}}": os.environ["SUMMARY_SHORT"],
     "{{PROJECT_SUMMARY}}": os.environ["SUMMARY"],
@@ -264,6 +283,7 @@ $SUMMARY
 ## Getting started
 
 \`\`\`bash
+git config core.hooksPath .githooks   # once per clone: branch guard + commit-message check
 $GETTING_STARTED
 \`\`\`
 
@@ -276,9 +296,15 @@ EOF
 
 # --- clean up the template machinery ----------------------------------------------
 rm -rf optional stacks
-rm -f scripts/init.sh
+rm -f scripts/init.sh .github/workflows/template.yml
 rmdir scripts 2>/dev/null || true
-chmod +x .claude/hooks/*.sh .claude/hooks/*.py
+chmod +x .claude/hooks/*.sh .claude/hooks/*.py .githooks/* .github/scripts/check_*.py
+
+# --- git hooks --------------------------------------------------------------------
+if [ "$GIT_HOOKS" = "1" ]; then
+    git config core.hooksPath .githooks
+    echo "Git hooks: core.hooksPath -> .githooks (pre-commit branch guard, commit-msg check)"
+fi
 
 # --- git remote -------------------------------------------------------------------
 if [ "$SET_REMOTE" = "1" ] && git remote get-url origin >/dev/null 2>&1; then
@@ -308,7 +334,11 @@ EOF
 echo "  4. $NEXT_STEP"
 cat <<EOF
   5. Test the hooks:       .claude/hooks/test-hooks.sh
-  6. Commit:               git add -A && git commit -m "chore: initialize from agentic-coding-harness"
+  6. Commit:               git add -A && git commit --no-verify -m "chore: initialize from agentic-coding-harness"
+                           (--no-verify only this once: the first commit lands on main,
+                           which the pre-commit hook otherwise refuses)
+  7. On GitHub (Pro or public repos): protect main and require the CI and
+     Process checks — Settings > Rules > Rulesets
 EOF
 if [ -n "$LEFT" ]; then
     echo
