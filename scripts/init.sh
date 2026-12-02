@@ -206,7 +206,13 @@ PY
 # npm: drop pnpm-only package.json fields.
 if [ "$STACK" = "astro" ] && [ "$PM" = "npm" ] && [ -f package.json ]; then
     tmp="$(mktemp)"
-    jq 'del(.packageManager, .pnpm)' package.json >"$tmp" && mv "$tmp" package.json
+    # pnpm overrides ("parent>dep") become npm's nested overrides.
+    jq '(.pnpm.overrides // {}) as $o
+        | (if ($o | length) > 0 then .overrides = ($o | to_entries | reduce .[] as $e ({};
+              ($e.key | split(">")) as $k
+              | if ($k | length) == 2 then .[$k[0]][$k[1]] = $e.value else .[$e.key] = $e.value end))
+           else . end)
+        | del(.packageManager, .pnpm)' package.json >"$tmp" && mv "$tmp" package.json
     sed -i 's/pnpm-lock.yaml/package-lock.json/' .prettierignore 2>/dev/null || true
     # CI: npm needs no setup action; npm ci installs from the lockfile.
     python3 - <<'PY'
