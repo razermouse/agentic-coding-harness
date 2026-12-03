@@ -1,0 +1,2 @@
+rules: security-scanning.md — Trivy (dependencies, secrets) and Opengrep (SAST): what they cover, running them, triage and suppression
+ci: `.github/workflows/security.yml` runs on every PR (opened, reopened, new commits) and every push to `main`: Trivy (`trivy fs`, HIGH/CRITICAL dependency vulnerabilities and committed secrets, exceptions in `.trivyignore`) and Opengrep (`.github/scripts/opengrep.sh`, pinned SAST rules for Python, JavaScript and TypeScript). Either one fails the check on any finding.

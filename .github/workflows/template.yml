@@ -78,3 +78,35 @@ jobs:
       - run: .claude/hooks/test-hooks.sh
       - name: No placeholders left
         run: "! git grep -nE '\\{\\{[A-Z_]+\\}\\}' -- ':!node_modules'"
+
+  security:
+    name: "Pack: security (python)"
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@2a39bcff78b189a5800d31cfcf0205c7a3e8381e # v10.4.1
+      - run: ./scripts/init.sh --name "Smoke Test" --summary "Template smoke test." --yes --no-remote --no-git-hooks --stack python --packs security
+      - run: >-
+          uv sync && git add -A && git commit -qm "chore: init"
+      - run: .claude/hooks/test-hooks.sh
+      - name: Opengrep passes on the clean project
+        run: .github/scripts/opengrep.sh
+      - name: Opengrep fails on a planted finding
+        run: |
+          printf 'import pickle\ndef f(d):\n    return pickle.loads(d)\n' > src/smoke_test/planted.py
+          if .github/scripts/opengrep.sh src/smoke_test/planted.py; then
+            echo "::error::Opengrep did not flag the planted pickle.loads"; exit 1
+          fi
+          rm src/smoke_test/planted.py
+      - name: Trivy passes on the clean project
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          version: v0.77.0
+          scan-type: fs
+          scan-ref: .
+          scanners: vuln,secret
+          severity: CRITICAL,HIGH
+          trivyignores: .trivyignore
+          exit-code: '1'

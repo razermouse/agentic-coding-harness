@@ -1,0 +1,43 @@
+# Security scans: Trivy (known-vulnerable dependencies and committed secrets)
+# and Opengrep (SAST: injection, XSS, unsafe eval/pickle and similar). Kept
+# apart from Process so editing a PR's description or labels doesn't rescan.
+# Triage and suppression: .claude/rules/security-scanning.md.
+name: Security
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    types: [opened, reopened, synchronize]
+
+permissions:
+  contents: read
+
+jobs:
+  trivy:
+    name: Trivy (dependencies and secrets)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # Pinned by commit: in March 2026 attackers force-pushed malware onto
+      # 76 of this action's 77 tags. The Trivy binary is pinned too.
+      - uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          version: v0.77.0
+          scan-type: fs
+          scan-ref: .
+          scanners: vuln,secret
+          severity: CRITICAL,HIGH
+          trivyignores: .trivyignore
+          exit-code: '1'
+
+  opengrep:
+    name: Opengrep (SAST)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: .github/scripts/opengrep.sh

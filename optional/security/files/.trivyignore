@@ -1,0 +1,6 @@
+# Trivy findings accepted on purpose. One ID per line, each with a comment:
+# why it doesn't apply or can't be fixed yet, who accepted it, and when to
+# look again. Adding a line needs the owner's approval
+# (.claude/rules/security-scanning.md).
+#
+# CVE-2024-45296  # example: <why>, accepted by <owner> YYYY-MM-DD, revisit YYYY-MM-DD
