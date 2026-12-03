@@ -25,7 +25,7 @@ Usage: scripts/init.sh [options]
   --stack <astro|python|none>
                         Stack to scaffold (default: astro). "none" keeps only
                         the language-neutral Claude Code setup
-  --packs <list>        Comma-separated optional packs: a11y,testing,i18n,db
+  --packs <list>        Comma-separated optional packs: a11y,testing,i18n,db,security
                         (default: a11y,testing)
   --pm <pnpm|npm>       Package manager for the Astro stack (default: pnpm)
   --site-url <url>      Production URL, for the Astro stack
@@ -81,7 +81,7 @@ ask NAME "Project name" "$DEFAULT_NAME"
 [ "$SUMMARY_GIVEN" = "1" ] || ask SUMMARY "One-sentence summary" "TODO: describe $NAME in one sentence."
 [ "$OWNER_GIVEN" = "1" ] || ask OWNER "Who approves changes" "the project owner"
 ask STACK "Stack (astro|python|none)" "astro"
-[ "$PACKS_GIVEN" = "1" ] || ask PACKS "Optional packs (a11y,testing,i18n,db; blank for none)" "a11y,testing"
+[ "$PACKS_GIVEN" = "1" ] || ask PACKS "Optional packs (a11y,testing,i18n,db,security; blank for none)" "a11y,testing"
 case "$STACK" in astro|python|none) ;; *) die "--stack must be astro, python or none" ;; esac
 
 if [ "$STACK" = "astro" ]; then
@@ -116,6 +116,7 @@ echo "Initializing '$NAME' — stack: $STACK, packs: ${PACKS:-none}${PM:+, packa
 # --- apply a stack or pack ----------------------------------------------------
 HOOK_ROWS=""
 RULE_ROWS=""
+CI_ROWS=""
 
 apply_overlay() {
     local dir="$1"
@@ -149,6 +150,11 @@ apply_overlay() {
                     local spec="${line#rules: }" file desc
                     file="${spec%% — *}"; desc="${spec#* — }"
                     RULE_ROWS="${RULE_ROWS}- [\`.claude/rules/$file\`](.claude/rules/$file): $desc
+"
+                    ;;
+                ci:*)
+                    CI_ROWS="${CI_ROWS}${line#ci: }
+
 "
                     ;;
                 hook:*)
@@ -192,6 +198,11 @@ for pack in "${PACK_LIST[@]}"; do
     [ -z "$pack" ] && continue
     apply_overlay "optional/$pack"
 done
+
+# Packs that add CI describe it in verification.md § What CI runs.
+[ -n "${CI_ROWS:-}" ] && CI_SUMMARY="$CI_SUMMARY
+
+${CI_ROWS%$'\n\n'}"
 
 # The CLAUDE.md rules list and HOOKS.md table get one row per added file.
 python3 - "$RULE_ROWS" "$HOOK_ROWS" <<'PY'

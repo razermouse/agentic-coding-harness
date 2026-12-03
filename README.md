@@ -64,7 +64,9 @@ optional/                    packs, removed by init.sh
   testing/                   testing rules, test-writer / test-reviewer skills, /review-tests
   i18n/                      locale-parity rules + post-i18n-parity hook
   db/                        data-integrity rules + db-migrator skill
-stacks/astro/                Astro 7, Tailwind 4, Vercel, ESLint, Prettier, Vitest, Playwright + axe,
+  security/                  Trivy (dependencies, secrets) + Opengrep (SAST) workflow, pinned and
+                             digest-checked; security-scanning rules; .trivyignore
+stacks/astro/                Astro 7, Tailwind 4, Vercel, ESLint (+ eslint-plugin-security), Prettier, Vitest, Playwright + axe,
                              link-check / secret-scan / security-header tests, format-lint and import-alias hooks,
                              CI (lint/typecheck/format, audit, test, build, e2e + axe), Dependabot (npm)
 stacks/python/               uv, ruff, pyright (strict), pytest, src layout with a CLI entry point,
