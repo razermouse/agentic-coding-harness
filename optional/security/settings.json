@@ -1,0 +1,12 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(.github/scripts/opengrep.sh*)",
+      "Bash(trivy fs*)"
+    ],
+    "ask": [
+      "Edit(/.trivyignore)",
+      "Edit(/.github/scripts/opengrep.sh)"
+    ]
+  }
+}
