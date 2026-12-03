@@ -51,7 +51,8 @@
       "sharp"
     ],
     "overrides": {
-      "@mapbox/node-pre-gyp>tar": "^8.0.2"
+      "@mapbox/node-pre-gyp>tar": "^8.0.2",
+      "@vercel/routing-utils>path-to-regexp": "6.3.0"
     }
   }
 }
