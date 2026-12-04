@@ -10,7 +10,7 @@ stacks scaffold an Astro + Tailwind + Vercel site or a Python project; use
 ## Start a new project
 
 ```bash
-gh repo create <owner>/<new-project> --template razermouse/agentic-coding-harness --private --clone
+gh repo create <owner>/<new-project> --template snps-steve/agentic-coding-harness --private --clone
 cd <new-project>
 ./scripts/init.sh
 ```
